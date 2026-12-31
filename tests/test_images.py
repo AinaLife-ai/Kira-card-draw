@@ -104,3 +104,53 @@ def test_cache_key_changes_with_file_content(tmp_path):
     Image.new("RGB", (100, 150), (1, 2, 3)).save(cards[0].path)
     p2 = images.compose_grid(cards, cache)
     assert p1 != p2
+
+
+def test_flip_gif_single_timing_and_loop(tmp_path):
+    cards = make_cards(tmp_path, 1)
+    back = tmp_path / "back.png"
+    Image.new("RGB", (100, 150), (20, 20, 20)).save(back)
+    out = images.compose_flip_gif(
+        cards, back, tmp_path / "cache", flip_time=0.8, face_display_time=5.5
+    )
+    with Image.open(out) as im:
+        assert im.n_frames > 5
+        assert im.info.get("loop") == 0
+        durations = []
+        for i in range(im.n_frames):
+            im.seek(i)
+            durations.append(im.info.get("duration", 0))
+        assert max(durations) >= 5500
+        assert sum(durations) >= 7000
+
+
+def test_flip_gif_grid_and_cache(tmp_path):
+    cards = make_cards(tmp_path, 3)
+    back = tmp_path / "back.png"
+    Image.new("RGB", (100, 150), (20, 20, 20)).save(back)
+    cache = tmp_path / "cache"
+    p1 = images.compose_flip_gif(
+        cards, back, cache, flip_time=0.6, face_display_time=5.0
+    )
+    p2 = images.compose_flip_gif(
+        cards, back, cache, flip_time=0.6, face_display_time=5.0
+    )
+    assert p1 == p2
+    with Image.open(p1) as im:
+        assert im.n_frames > 5
+        assert im.info.get("loop") == 0
+
+
+def test_flip_face_display_minimum(tmp_path):
+    cards = make_cards(tmp_path, 1)
+    back = tmp_path / "back.png"
+    Image.new("RGB", (100, 150), (20, 20, 20)).save(back)
+    out = images.compose_flip_gif(
+        cards, back, tmp_path / "cache", flip_time=0.5, face_display_time=0.1
+    )
+    with Image.open(out) as im:
+        durations = []
+        for i in range(im.n_frames):
+            im.seek(i)
+            durations.append(im.info.get("duration", 0))
+        assert max(durations) >= 5000

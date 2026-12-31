@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 IMAGE_EXTS: tuple[str, ...] = (".webp", ".png", ".jpg", ".jpeg")
-BUILTIN_POOL_NAMES: tuple[str, ...] = ("poker", "tarot")
+BUILTIN_POOL_NAMES: tuple[str, ...] = ("mi_poker", "poker", "tarot")
 SORT_PREFIX_RE = re.compile(r"^\d+_")
 _NATURAL_RE = re.compile(r"(\d+)")
 _RANGE_RE = re.compile(r"^\s*(\d+)\s*[-~–—～]\s*(\d+)\s*$")
@@ -437,3 +437,110 @@ def draw_random(cards: list[Card], count: int) -> list[Card]:
     if count > len(cards):
         raise DrawError(f"请求抽 {count} 张，但可抽的牌只有 {len(cards)} 张")
     return _RNG.sample(cards, count)
+
+
+def scan_card_backs(
+    roots: Iterable[Path],
+    warn: Callable[[str], None] | None = None,
+) -> dict[str, Path]:
+    """Scan card back folders (later roots override earlier ones)."""
+    found: dict[str, Path] = {}
+    for root in roots:
+        try:
+            entries = sorted(
+                (
+                    p
+                    for p in root.iterdir()
+                    if not p.name.startswith(".")
+                    and p.is_file()
+                    and p.suffix.lower() in IMAGE_EXTS
+                ),
+                key=lambda p: (natural_key(p.name), p.name.casefold()),
+            )
+        except OSError:
+            continue
+        for path in entries:
+            name = path.stem.strip()
+            if not name:
+                continue
+            found[name] = path
+    return found
+
+
+def _find_back_name(backs: dict[str, Path], raw: str) -> str | None:
+    if raw in backs:
+        return raw
+    folded = raw.casefold()
+    for name in backs:
+        if name.casefold() == folded:
+            return name
+    return None
+
+
+def resolve_card_back(
+    pool_name: str,
+    entries: object,
+    backs: dict[str, Path],
+    *,
+    default_back: str = "mi_poker",
+    warn: Callable[[str], None] | None = None,
+) -> Path | None:
+    """Resolve the card back for one pool.
+
+    Entries without ``/`` are global candidates. Entries with ``pool/back`` bind
+    that pool to the named back(s); a bound pool uses only its own backs (random
+    when several). A pool without a valid binding picks randomly from every back
+    name configured in ``entries`` (global and bound names alike). If nothing is
+    configured, fall back to ``default_back``.
+    """
+    if not backs:
+        return None
+    raw_entries = _normalize_entries(entries, "card_backs", warn)
+    own: list[str] = []
+    all_names: list[str] = []
+
+    for raw in raw_entries:
+        if "/" in raw:
+            pool_part, back_part = raw.split("/", 1)
+            pool_part = pool_part.strip()
+            back_part = back_part.strip()
+            canonical_back = _find_back_name(backs, back_part)
+            if canonical_back is None:
+                if warn:
+                    warn(f"card_backs 中的卡背不存在: {raw}")
+                continue
+            if canonical_back not in all_names:
+                all_names.append(canonical_back)
+            if (
+                _find_pool_name_for_back(pool_part, pool_name)
+                and canonical_back not in own
+            ):
+                own.append(canonical_back)
+        else:
+            canonical_back = _find_back_name(backs, raw)
+            if canonical_back is None:
+                if warn:
+                    warn(f"card_backs 中的卡背不存在: {raw}")
+                continue
+            if canonical_back not in all_names:
+                all_names.append(canonical_back)
+
+    if own:
+        return backs[_RNG.choice(own)]
+    if all_names:
+        return backs[_RNG.choice(all_names)]
+    fallback = _find_back_name(backs, default_back)
+    if fallback is not None:
+        return backs[fallback]
+    if warn:
+        warn("card_backs 没有可用卡背，且默认卡背 mi_poker 不存在")
+    return None
+
+
+def _find_pool_name_for_back(raw_pool: str, current_pool: str) -> str | None:
+    """Match a configured pool name against the current pool (case-insensitive)."""
+    if not raw_pool:
+        return None
+    if raw_pool == current_pool or raw_pool.casefold() == current_pool.casefold():
+        return current_pool
+    return None

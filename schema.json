@@ -2,12 +2,12 @@
   "enabled_pools": {
     "name": "Enabled Pools",
     "type": "list",
-    "default": ["poker"],
-    "hint": "Pools available to draw. \"poker\" = built-in poker deck; \"tarot\" = built-in classic tarot deck; other names = folders under data/plugin_data/kira_card_draw/pools/. 1 entry: that pool is the default and all pools are enabled. 2+ entries: the first is the default and only listed pools are enabled. Empty: no default, all pools enabled. blacklist_pools always wins. Card name = file name without extension and without a leading digits_ sort prefix (01_黑桃A -> 黑桃A). Only .webp/.png/.jpg/.jpeg in the folder's top level are read.",
+    "default": ["mi_poker"],
+    "hint": "Pools available to draw. \"mi_poker\" = built-in Minis Shen deck; \"poker\" = built-in poker deck; \"tarot\" = built-in classic tarot deck; other names = folders under data/plugin_data/kira_card_draw/pools/. 1 entry: that pool is the default and all pools are enabled. 2+ entries: the first is the default and only listed pools are enabled. Empty: no default, all pools enabled. blacklist_pools always wins. Card name = file name without extension and without a leading digits_ sort prefix (01_黑桃A -> 黑桃A). Only .webp/.png/.jpg/.jpeg in the folder's top level are read.",
     "locales": {
       "zh": {
         "name": "启用的牌池",
-        "hint": "可抽的牌池。poker=内置扑克牌；tarot=内置百年经典塔罗；其他名字= data/plugin_data/kira_card_draw/pools/ 下的同名文件夹。只填 1 个：它是默认牌池，并且全部牌池启用；填 2 个及以上：第 1 个是默认牌池，且只启用列表里的牌池；留空：没有默认牌池，全部牌池启用。blacklist_pools 永远优先。牌池里的图片文件名就是卡名（去扩展名）；开头的「数字_」只用于排序，显示卡名时去掉（01_黑桃A → 黑桃A）；只读文件夹第一层的 .webp/.png/.jpg/.jpeg。"
+        "hint": "可抽的牌池。mi_poker=内置Minis Shen专属牌组；poker=内置扑克牌；tarot=内置百年经典塔罗；其他名字= data/plugin_data/kira_card_draw/pools/ 下的同名文件夹。只填 1 个：它是默认牌池，并且全部牌池启用；填 2 个及以上：第 1 个是默认牌池，且只启用列表里的牌池；留空：没有默认牌池，全部牌池启用。blacklist_pools 永远优先。牌池里的图片文件名就是卡名（去扩展名）；开头的「数字_」只用于排序，显示卡名时去掉（01_黑桃A → 黑桃A）；只读文件夹第一层的 .webp/.png/.jpg/.jpeg。"
       }
     }
   },
@@ -15,23 +15,71 @@
     "name": "Pool Blacklist",
     "type": "list",
     "default": [],
-    "hint": "Pool folder names that are always disabled (may include \"poker\" or \"tarot\"). Overrides enabled_pools; blacklisted pools cannot be drawn or listed.",
+    "hint": "Pool folder names that are always disabled (may include \"mi_poker\", \"poker\" or \"tarot\"). Overrides enabled_pools; blacklisted pools cannot be drawn or listed.",
     "locales": {
       "zh": {
         "name": "牌池黑名单",
-        "hint": "永远禁用的牌池文件夹名（可以写 poker/tarot）。优先级高于 enabled_pools；黑名单里的牌池不能抽、不会出现在列表里。"
+        "hint": "永远禁用的牌池文件夹名（可以写 mi_poker/poker/tarot）。优先级高于 enabled_pools；黑名单里的牌池不能抽、不会出现在列表里。"
       }
     }
   },
   "excluded_cards": {
     "name": "Excluded Cards",
     "type": "list",
-    "default": ["poker/方片4"],
+    "default": ["mi_poker/方片4"],
     "hint": "Cards that are never drawn, one per entry. Format: pool/card or card (no pool = same card name in all pools). Card name = file name without extension and without a leading digits_ sort prefix; only the extension is ignored, no aliases (方片4 works; 方块4/♦4/D4 do not). Unknown entries are logged and ignored; duplicates are removed.",
     "locales": {
       "zh": {
         "name": "排除的卡",
         "hint": "永不抽到的卡，一回车一个。格式：牌池/卡名 或 卡名（不写牌池=所有牌池里同名的卡都排除）。卡名=文件名去扩展名并去掉开头「数字_」前缀；只忽略扩展名，不做别名兼容（方片4 可以，方块4/♦4/D4 不行）。无法识别的项会警告并忽略，重复项去重。"
+      }
+    }
+  },
+  "card_backs": {
+    "name": "Card Backs",
+    "type": "list",
+    "default": ["mi_poker"],
+    "hint": "Card backs for flip animation. All card back images live in one folder: built-in presets/backs/, custom data/plugin_data/kira_card_draw/backs/ (same name overrides built-in); never inside a pool folder. Entry \"name\" = global candidate; entry \"pool/name\" = that pool's own back. A pool with its own back(s) uses only them (random if several); other pools randomly use every back name configured in this list (including names bound to other pools). If the list is empty or nothing is valid, fall back to the built-in mi_poker back. Card back name = file name without extension; .webp/.png/.jpg/.jpeg.",
+    "locales": {
+      "zh": {
+        "name": "卡背",
+        "hint": "翻牌动图用的卡背。卡背图片统一放 backs/ 文件夹（内置 presets/backs/，自定义 data/plugin_data/kira_card_draw/backs/，同名覆盖内置），不放在任何牌池文件夹里。填「卡背名」=全局候选；填「牌池/卡背名」=该牌池专属。有专属卡背的牌池只用自己那几个（多个随机）；没有专属绑定的牌池从本列表里出现过的所有卡背名中随机（包括绑给其他牌池的名字）。列表为空或没有可用卡背时回退内置 mi_poker 卡背。卡背名=文件名去扩展名；支持 .webp/.png/.jpg/.jpeg。"
+      }
+    }
+  },
+  "flip_animation": {
+    "name": "Flip Animation",
+    "type": "boolean",
+    "default": true,
+    "hint": "Send an animated GIF flip effect (back -> face -> hold -> back) instead of a static card image. Default on.",
+    "locales": {
+      "zh": {
+        "name": "翻牌效果",
+        "hint": "抽到卡后发送翻牌 GIF 动图（卡背→卡面→停留→翻回），默认开启；关闭则发送静态卡图。"
+      }
+    }
+  },
+  "flip_time": {
+    "name": "Flip Time (seconds)",
+    "type": "float",
+    "default": 0.8,
+    "hint": "Time in seconds for one flip (forward and backward each use this). Default 0.8; clamped to 0.2-3.0.",
+    "locales": {
+      "zh": {
+        "name": "翻卡时间（秒）",
+        "hint": "翻一次卡的时间（秒），正向翻和翻回都用这个时间；默认 0.8，范围 0.2-3.0。"
+      }
+    }
+  },
+  "face_display_time": {
+    "name": "Face Display Time (seconds)",
+    "type": "float",
+    "default": 5.5,
+    "hint": "How long the card face stays still after flipping. Default 5.5; minimum 5.0 seconds.",
+    "locales": {
+      "zh": {
+        "name": "卡面展示时间（秒）",
+        "hint": "翻出卡面后静止展示的时间（秒），默认 5.5，最低 5.0 秒（低于 5.0 会按 5.0 处理）。"
       }
     }
   }

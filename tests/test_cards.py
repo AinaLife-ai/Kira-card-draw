@@ -71,7 +71,7 @@ def test_scan_pool_rules(tmp_path):
 
 def test_build_registry_enabled_modes(tmp_path):
     presets = tmp_path / "presets"
-    for name in ("poker", "tarot"):
+    for name in ("mi_poker", "poker", "tarot"):
         d = presets / name
         d.mkdir(parents=True)
         (d / "01_A.webp").write_bytes(b"x")
@@ -82,7 +82,7 @@ def test_build_registry_enabled_modes(tmp_path):
         (d / "01_B.webp").write_bytes(b"x")
 
     reg = build_registry(presets, custom, ["poker"], [])
-    assert list(reg.pools) == ["poker", "tarot", "anime", "zebra"]
+    assert list(reg.pools) == ["mi_poker", "poker", "tarot", "anime", "zebra"]
     assert reg.default_pool == "poker"
 
     reg = build_registry(presets, custom, ["poker", "tarot"], [])
@@ -94,7 +94,7 @@ def test_build_registry_enabled_modes(tmp_path):
     assert reg.default_pool == "poker"
 
     reg = build_registry(presets, custom, [], [])
-    assert list(reg.pools) == ["poker", "tarot", "anime", "zebra"]
+    assert list(reg.pools) == ["mi_poker", "poker", "tarot", "anime", "zebra"]
     assert reg.default_pool is None
 
     reg = build_registry(presets, custom, ["poker"], ["poker"])
@@ -183,13 +183,70 @@ def test_manifest_schema_consistency():
     assert manifest["plugin_id"] == "kira_card_draw"
     assert manifest["author"] == "沈闵时/minis shen+znq19"
     assert manifest["repo"] == "https://github.com/znq19/Kira-card-draw"
-    assert set(schema) == {"enabled_pools", "blacklist_pools", "excluded_cards"}
+    assert manifest["version"] == "1.2.0"
+    assert set(schema) == {
+        "enabled_pools",
+        "blacklist_pools",
+        "excluded_cards",
+        "card_backs",
+        "flip_animation",
+        "flip_time",
+        "face_display_time",
+    }
     assert "include_jokers" not in schema
     assert "deck_preset" not in schema
-    assert schema["enabled_pools"]["default"] == ["poker"]
+    assert schema["enabled_pools"]["default"] == ["mi_poker"]
     assert schema["blacklist_pools"]["default"] == []
-    assert schema["excluded_cards"]["default"] == ["poker/方片4"]
+    assert schema["excluded_cards"]["default"] == ["mi_poker/方片4"]
+    assert schema["card_backs"]["default"] == ["mi_poker"]
+    assert schema["flip_animation"]["default"] is True
+    assert schema["flip_time"]["default"] == 0.8
+    assert schema["face_display_time"]["default"] == 5.5
     for field in schema.values():
-        assert field["type"] == "list"
         assert field["name"] and field["hint"] and "default" in field
         assert "zh" in field["locales"]
+
+
+def test_card_back_resolution_semantics(tmp_path):
+    backs = {}
+    for name in ("backA", "backB", "backC", "backD", "mi_poker"):
+        path = tmp_path / f"{name}.webp"
+        path.write_bytes(b"x")
+        backs[name] = path
+    # ["backA", "backB", "mi_poker/backC"]: mi_poker only C; others random A/B/C.
+    entries = ["backA", "backB", "mi_poker/backC"]
+    seen = {cards.resolve_card_back("poker", entries, backs).name for _ in range(80)}
+    assert seen == {"backA.webp", "backB.webp", "backC.webp"}
+    for _ in range(20):
+        assert cards.resolve_card_back("mi_poker", entries, backs).name == "backC.webp"
+    # Multiple explicit entries for one pool: only those, not global.
+    entries = ["backA", "mi_poker/backC", "mi_poker/backD"]
+    seen = {cards.resolve_card_back("mi_poker", entries, backs).name for _ in range(80)}
+    assert seen == {"backC.webp", "backD.webp"}
+    seen = {cards.resolve_card_back("poker", entries, backs).name for _ in range(120)}
+    assert seen == {"backA.webp", "backC.webp", "backD.webp"}
+    # Empty config falls back to mi_poker.
+    assert cards.resolve_card_back("poker", [], backs).name == "mi_poker.webp"
+    # Unknown names are ignored, default fallback still works.
+    assert cards.resolve_card_back("poker", ["nope"], backs).name == "mi_poker.webp"
+
+
+def test_mi_poker_assets_present():
+    files = sorted((ROOT / "presets" / "mi_poker").glob("*.webp"))
+    assert len(files) == 54
+    assert files[0].name == "01_黑桃A.webp"
+    assert files[-1].name == "54_小王.webp"
+    assert (ROOT / "presets" / "backs" / "mi_poker.webp").is_file()
+
+
+def test_scan_card_backs_override(tmp_path):
+    builtin = tmp_path / "builtin"
+    custom = tmp_path / "custom"
+    builtin.mkdir()
+    custom.mkdir()
+    (builtin / "mi_poker.webp").write_bytes(b"a")
+    (builtin / "alt.png").write_bytes(b"b")
+    (custom / "mi_poker.webp").write_bytes(b"c")
+    found = cards.scan_card_backs([builtin, custom])
+    assert set(found) == {"mi_poker", "alt"}
+    assert found["mi_poker"].parent == custom

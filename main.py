@@ -26,8 +26,10 @@ from .cards import (
     parse_count,
     parse_exclusions,
     parse_range_spec,
+    resolve_card_back,
+    scan_card_backs,
 )
-from .images import compose_images
+from .images import compose_flip_gif, compose_images
 
 
 def _load_plugin_id() -> str:
@@ -44,9 +46,15 @@ def _load_plugin_id() -> str:
 
 PLUGIN_ID = _load_plugin_id()
 BUNDLED_PRESETS_DIR = Path(__file__).resolve().parent / "presets"
-DEFAULT_ENABLED_POOLS = ["poker"]
-DEFAULT_EXCLUDED_CARDS = ["poker/方片4"]
+BUNDLED_BACKS_DIR = BUNDLED_PRESETS_DIR / "backs"
+DEFAULT_ENABLED_POOLS = ["mi_poker"]
+DEFAULT_EXCLUDED_CARDS = ["mi_poker/方片4"]
+DEFAULT_CARD_BACKS = ["mi_poker"]
+DEFAULT_FLIP_ANIMATION = True
+DEFAULT_FLIP_TIME = 0.8
+DEFAULT_FACE_DISPLAY_TIME = 5.5
 LIST_RANGE_CAP = 200
+MAX_FLIP_CARDS = 20
 
 TOOL_DESCRIPTION = (
     '抽卡/查牌工具。action="draw"（默认）抽卡；action="list" 查询牌池/卡名。'
@@ -56,7 +64,7 @@ TOOL_DESCRIPTION = (
     'exclude 临时排除（"牌池/卡名" 或 "卡名"）。'
     '查询：action="list" 不填 pool 列牌池；填 pool 列卡名，'
     "range 可写 all、1-10、7-8、1,2,5。"
-    "send_image 默认 true：抽完直接发卡图到当前会话；"
+    "send_image 默认 true：抽完直接发卡图到当前会话（配置开启 flip_animation 时发翻牌 GIF）；"
     "若结果提示已发送，不要再用 <file>/<img> 标签重复发送。"
     "卡名=文件名去扩展名并去掉开头「数字_」排序前缀；排除只按精确卡名，扩展名不算。"
 )
@@ -162,13 +170,19 @@ class CardDrawPlugin(BasePlugin):
         self._enabled_raw: list[str] = list(DEFAULT_ENABLED_POOLS)
         self._blacklist_raw: list[str] = []
         self._excluded_raw: list[str] = list(DEFAULT_EXCLUDED_CARDS)
+        self._card_backs_raw: list[str] = list(DEFAULT_CARD_BACKS)
+        self._flip_animation: bool = DEFAULT_FLIP_ANIMATION
+        self._flip_time: float = DEFAULT_FLIP_TIME
+        self._face_display_time: float = DEFAULT_FACE_DISPLAY_TIME
         self._signature: tuple | None = None
         self._loaded_from_file = False
         self._registry_cache: tuple[tuple, PoolRegistry] | None = None
         self._excluded_cache: tuple[PoolRegistry, tuple, set] | None = None
+        self._backs_cache: tuple[tuple, dict[str, Path]] | None = None
         self._send_locks: dict[str, asyncio.Lock] = {}
         self._data_root: Path | None = None
         self._custom_pools_root: Path | None = None
+        self._custom_backs_dir: Path | None = None
 
     async def initialize(self) -> None:
         self._apply_config(self._initial_cfg())
@@ -191,6 +205,8 @@ class CardDrawPlugin(BasePlugin):
         self._send_locks.clear()
         self._data_root = None
         self._custom_pools_root = None
+        self._custom_backs_dir = None
+        self._backs_cache = None
 
     def _initial_cfg(self) -> dict:
         return self.plugin_cfg if isinstance(self.plugin_cfg, dict) else {}
@@ -211,6 +227,49 @@ class CardDrawPlugin(BasePlugin):
         logger.warning("%s 应为列表，实际为 %r，已改用默认值 %s", name, value, default)
         return list(default)
 
+    def _config_bool(self, value: object, default: bool, name: str) -> bool:
+        if value is None:
+            return default
+        if isinstance(value, bool):
+            return value
+        if isinstance(value, (int, float)) and value in (0, 1):
+            return bool(value)
+        if isinstance(value, str):
+            text = value.strip().casefold()
+            if text in ("true", "1", "yes", "y", "on", "是", "开"):
+                return True
+            if text in ("false", "0", "no", "n", "off", "否", "关", ""):
+                return False
+        logger.warning("%s 应为布尔值，实际为 %r，已改用默认 %s", name, value, default)
+        return default
+
+    def _config_float(
+        self,
+        value: object,
+        default: float,
+        name: str,
+        minimum: float | None = None,
+        maximum: float | None = None,
+    ) -> float:
+        if value is None:
+            return default
+        try:
+            if isinstance(value, bool):
+                raise TypeError
+            number = float(value)
+        except (TypeError, ValueError):
+            logger.warning(
+                "%s 应为数字，实际为 %r，已改用默认 %s", name, value, default
+            )
+            return default
+        if minimum is not None and number < minimum:
+            logger.warning("%s 不能小于 %s，已按 %s 处理", name, minimum, minimum)
+            number = minimum
+        if maximum is not None and number > maximum:
+            logger.warning("%s 不能大于 %s，已按 %s 处理", name, maximum, maximum)
+            number = maximum
+        return number
+
     def _apply_config(self, cfg: dict) -> None:
         self._enabled_raw = self._config_list(
             cfg.get("enabled_pools"), DEFAULT_ENABLED_POOLS, "enabled_pools"
@@ -221,8 +280,25 @@ class CardDrawPlugin(BasePlugin):
         self._excluded_raw = self._config_list(
             cfg.get("excluded_cards"), DEFAULT_EXCLUDED_CARDS, "excluded_cards"
         )
+        self._card_backs_raw = self._config_list(
+            cfg.get("card_backs"), DEFAULT_CARD_BACKS, "card_backs"
+        )
+        self._flip_animation = self._config_bool(
+            cfg.get("flip_animation"), DEFAULT_FLIP_ANIMATION, "flip_animation"
+        )
+        self._flip_time = self._config_float(
+            cfg.get("flip_time"), DEFAULT_FLIP_TIME, "flip_time", 0.2, 3.0
+        )
+        self._face_display_time = self._config_float(
+            cfg.get("face_display_time"),
+            DEFAULT_FACE_DISPLAY_TIME,
+            "face_display_time",
+            5.0,
+            None,
+        )
         self._registry_cache = None
         self._excluded_cache = None
+        self._backs_cache = None
 
     def _refresh_from_file(self, force: bool = False) -> None:
         path = _config_path()
@@ -287,6 +363,45 @@ class CardDrawPlugin(BasePlugin):
         self._custom_pools_root = root
         return root
 
+    def _custom_backs_root(self) -> Path:
+        if self._custom_backs_dir is not None:
+            return self._custom_backs_dir
+        root = self._plugin_data_dir() / "backs"
+        root.mkdir(parents=True, exist_ok=True)
+        self._custom_backs_dir = root
+        return root
+
+    def _backs_signature(self) -> tuple:
+        parts = []
+        for root in (BUNDLED_BACKS_DIR, self._custom_backs_root()):
+            try:
+                parts.append(f"{root}:{root.stat().st_mtime_ns}")
+            except OSError:
+                parts.append(f"{root}:missing")
+            try:
+                children = sorted(root.iterdir(), key=lambda p: p.name)
+            except OSError:
+                children = []
+            for child in children:
+                if child.is_file():
+                    try:
+                        parts.append(
+                            f"{child.name}:{child.stat().st_mtime_ns}:{child.stat().st_size}"
+                        )
+                    except OSError:
+                        parts.append(f"{child.name}:missing")
+        return tuple(parts)
+
+    def _get_backs(self, warn) -> dict[str, Path]:
+        signature = self._backs_signature()
+        if self._backs_cache is not None and self._backs_cache[0] == signature:
+            return self._backs_cache[1]
+        backs = scan_card_backs(
+            [BUNDLED_BACKS_DIR, self._custom_backs_root()], warn=warn
+        )
+        self._backs_cache = (signature, backs)
+        return backs
+
     def _registry_signature(self) -> tuple:
         parts = [
             json.dumps(self._enabled_raw, ensure_ascii=False, sort_keys=True),
@@ -348,6 +463,7 @@ class CardDrawPlugin(BasePlugin):
             total = len(pool.cards)
             drawable = len(filter_cards(pool, excluded))
             desc = {
+                "mi_poker": "Minis Shen 专属牌组",
                 "poker": "内置扑克牌（English pattern）",
                 "tarot": "内置百年经典塔罗",
             }.get(name)
@@ -509,7 +625,11 @@ class CardDrawPlugin(BasePlugin):
                 self._send_locks.pop(key, None)
 
     async def _send_drawn_images(
-        self, event, cards: list[Card], want_image: bool
+        self,
+        event,
+        cards: list[Card],
+        want_image: bool,
+        selected: list[str] | None = None,
     ) -> str:
         if not want_image:
             return "\n未发送卡图（send_image=false）。"
@@ -525,10 +645,42 @@ class CardDrawPlugin(BasePlugin):
         )
         if session is None:
             return "\n当前没有可发送的会话，未发送卡图。"
-        try:
-            paths = await asyncio.to_thread(
-                compose_images, cards, _cache_dir(), logger.warning
+        flip_path: Path | None = None
+        if self._flip_animation and selected and len(cards) <= MAX_FLIP_CARDS:
+            backs = self._get_backs(logger.warning)
+            back_path = resolve_card_back(
+                selected[0],
+                self._card_backs_raw,
+                backs,
+                warn=logger.warning,
             )
+            if back_path is not None:
+                try:
+                    flip_path = await asyncio.to_thread(
+                        compose_flip_gif,
+                        cards,
+                        back_path,
+                        _cache_dir() / "flip",
+                        flip_time=self._flip_time,
+                        face_display_time=self._face_display_time,
+                        warn=logger.warning,
+                    )
+                except ImportError:
+                    return "\n未安装 Pillow，无法生成翻牌卡图。"
+                except Exception as exc:  # noqa: BLE001 - fall back to static image
+                    logger.warning("生成翻牌卡图失败，改用静态图: %s", exc)
+                    flip_path = None
+        try:
+            if flip_path is not None:
+                paths = [flip_path]
+                mime = "image/gif"
+                kind = "翻牌卡图"
+            else:
+                paths = await asyncio.to_thread(
+                    compose_images, cards, _cache_dir(), logger.warning
+                )
+                mime = "image/webp"
+                kind = "卡图"
         except ImportError:
             return "\n未安装 Pillow，无法生成卡图。"
         except Exception as exc:  # noqa: BLE001 - image errors must not fail the tool
@@ -553,9 +705,7 @@ class CardDrawPlugin(BasePlugin):
                 try:
                     result = await self.ctx.send_message_chain(
                         session,
-                        MessageChain(
-                            [Image(str(path), mime="image/webp", name=path.name)]
-                        ),
+                        MessageChain([Image(str(path), mime=mime, name=path.name)]),
                     )
                     if getattr(result, "ok", False):
                         ok += 1
@@ -569,11 +719,11 @@ class CardDrawPlugin(BasePlugin):
         self._cleanup_locks()
 
         if ok == len(paths):
-            return f"\n本次抽到的牌已合成为 {ok} 张卡图，并发送到当前会话。"
+            return f"\n本次抽到的牌已合成为 {ok} 张{kind}，并发送到当前会话。"
         rel = _rel_data_path(failed_paths[0]) if failed_paths else ""
         status = "但发送失败" if ok == 0 else "但部分发送失败"
         message = (
-            f"\n本次抽到的牌已合成为 {len(paths)} 张卡图，{status}"
+            f"\n本次抽到的牌已合成为 {len(paths)} 张{kind}，{status}"
             f"（成功 {ok}/{len(paths)} 张）："
             f"{'；'.join(errors[:3]) or '未知错误'}。"
         )
@@ -611,7 +761,9 @@ class CardDrawPlugin(BasePlugin):
             pool_obj = registry.pools[selected[0]]
             picked = parse_card_spec(cards, pool_obj)
             result = self._format_specific(picked, selected[0])
-            return result + await self._send_drawn_images(event, picked, want_image)
+            return result + await self._send_drawn_images(
+                event, picked, want_image, selected
+            )
 
         if mode is None or (isinstance(mode, str) and not mode.strip()):
             mode_text = "separate" if counts is not None else "merge"
@@ -679,7 +831,7 @@ class CardDrawPlugin(BasePlugin):
             result += "\n本次临时排除：" + "、".join(temp_entries)
         if temp_warnings:
             result += "\n提示：" + "；".join(temp_warnings[:5])
-        result += await self._send_drawn_images(event, drawn, want_image)
+        result += await self._send_drawn_images(event, drawn, want_image, selected)
         return result
 
     @register.tool("draw_cards", TOOL_DESCRIPTION, TOOL_PARAMS)
@@ -745,7 +897,9 @@ class CardDrawPlugin(BasePlugin):
             return
         labels: list[str] = []
         for name in registry.pools:
-            if name == "poker":
+            if name == "mi_poker":
+                labels.append("mi_poker（Minis Shen 专属）")
+            elif name == "poker":
                 labels.append("poker（内置扑克牌）")
             elif name == "tarot":
                 labels.append("tarot（内置百年经典塔罗）")
