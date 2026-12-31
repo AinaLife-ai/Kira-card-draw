@@ -184,6 +184,8 @@ def test_manifest_schema_consistency():
     assert manifest["author"] == "沈闵时/minis shen+znq19"
     assert manifest["repo"] == "https://github.com/znq19/Kira-card-draw"
     assert manifest["version"] == "1.2.0"
+    assert manifest["icon"] == "icon.png"
+    assert (ROOT / "icon.png").is_file()
     assert set(schema) == {
         "enabled_pools",
         "blacklist_pools",

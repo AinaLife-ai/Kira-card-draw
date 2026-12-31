@@ -3,14 +3,15 @@
     "plugin_id": "kira_card_draw",
     "version": "1.2.0",
     "author": "沈闵时/minis shen+znq19",
-    "description": "Draw random or specific cards from the built-in mi_poker deck (Minis Shen), poker, classic tarot and user-defined image card pools; list pools/cards, temporarily exclude cards, and send composed card images or animated flip GIFs directly to the chat.",
+    "description": "Draw and list cards from mi_poker, poker, tarot and custom pools; send card images or flip GIFs.",
     "repo": "https://github.com/znq19/Kira-card-draw",
+    "icon": "icon.png",
     "tags": ["tool", "fun", "game"],
     "core_version": ">=3.5.0",
     "locales": {
         "zh": {
             "display_name": "抽卡器",
-            "description": "从内置 mi_poker（Minis Shen 专属）、扑克牌、百年经典塔罗和自定义图片牌池中随机或指定抽卡；支持查询牌池/卡名、临时排除，并直接把合成卡图或翻牌 GIF 发到当前会话。"
+            "description": "从 mi_poker、扑克、塔罗和自定义牌池抽卡/查牌；直接发送卡图或翻牌 GIF。"
         }
     }
 }
