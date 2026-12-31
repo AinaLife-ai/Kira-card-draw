@@ -189,10 +189,11 @@ data/plugin_data/kira_card_draw/pools/<文件夹名>/
 
 ```text
 draw_cards(action="list")
-→ 已启用牌池（默认：poker）：
-1. poker：内置扑克牌（English pattern），53 张可抽 / 54 张
-2. tarot：内置百年经典塔罗，78 张
-3. anime：30 张
+→ 已启用牌池（默认：mi_poker）：
+1. mi_poker：Minis Shen 专属牌组，53 张可抽 / 54 张
+2. poker：内置扑克牌（English pattern），54 张
+3. tarot：内置百年经典塔罗，78 张
+4. anime：30 张
 
 draw_cards(action="list", pool="poker", range="1-10")
 → 牌池 poker（共 54 张，显示 1-10）：
@@ -201,8 +202,8 @@ draw_cards(action="list", pool="poker", range="1-10")
 ...
 10. 黑桃10
 
-draw_cards(action="list", pool="poker", range="40-45")
-→ 牌池 poker（共 54 张，显示 40-45）：
+draw_cards(action="list", pool="mi_poker", range="40-45")
+→ 牌池 mi_poker（共 54 张，显示 40-45）：
 40. 方片A
 41. 方片2
 42. 方片3
@@ -219,15 +220,15 @@ draw_cards(action="list", pool="poker", range="40-45")
 
 ```text
 draw_cards(count=2)
-→ 抽到 2 张牌（牌池：poker，可抽 53 张）：
+→ 抽到 2 张牌（牌池：mi_poker，可抽 53 张）：
 1. 红桃A
 2. 黑桃K
-本次抽到的牌已合成为 1 张卡图，并发送到当前会话。
+本次抽到的牌已合成为 1 张翻牌卡图，并发送到当前会话。
 
 draw_cards(pool="tarot", count=1)
 → 抽到 1 张牌（牌池：tarot，可抽 78 张）：
 1. 愚者
-本次抽到的牌已合成为 1 张卡图，并发送到当前会话。
+本次抽到的牌已合成为 1 张翻牌卡图，并发送到当前会话。
 ```
 
 **合并抽 `mode="merge"`**：把所选牌池合成一个牌堆，抽 `count` 张；不保证每池各出几张；不能传 `counts`。
@@ -240,14 +241,14 @@ draw_cards(pools=["poker", "tarot"], count=3, mode="merge")
 
 ```text
 draw_cards(pools=["poker", "tarot"], counts=[2, 1], mode="separate")
-→ 牌池 poker 抽到 2 张（可抽 53 张）：
+→ 牌池 poker 抽到 2 张（可抽 54 张）：
 1. 方片7
 2. 梅花3
 
 牌池 tarot 抽到 1 张（可抽 78 张）：
 1. 魔术师
 
-本次抽到的牌已合成为 1 张卡图，并发送到当前会话。
+本次抽到的牌已合成为 1 张翻牌卡图，并发送到当前会话。
 ```
 
 `separate` 不传 `counts` 时，每个牌池各抽 `count` 张。
@@ -261,7 +262,7 @@ draw_cards(pool="poker", cards="1-3,方片4")
 2. 黑桃2
 3. 黑桃3
 4. 方片4
-本次抽到的牌已合成为 1 张卡图，并发送到当前会话。
+本次抽到的牌已合成为 1 张翻牌卡图，并发送到当前会话。
 ```
 
 - 序号 1 起始，按牌池完整顺序；`action="list"` 显示的序号就是这套。
@@ -277,7 +278,7 @@ draw_cards(pool="poker", count=1, exclude=["poker/方片4", "红桃A"])
 → 抽到 1 张牌（牌池：poker，可抽 52 张）：
 1. 梅花8
 本次临时排除：poker/方片4、红桃A
-本次抽到的牌已合成为 1 张卡图，并发送到当前会话。
+本次抽到的牌已合成为 1 张翻牌卡图，并发送到当前会话。
 ```
 
 - 格式同 `excluded_cards`；不写牌池 = 所有牌池同名卡。
