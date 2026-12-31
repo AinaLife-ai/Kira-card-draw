@@ -1,0 +1,5 @@
+{
+  "name": "Card Backs",
+  "description": "Built-in card backs. User custom card backs go to data/plugin_data/kira_card_draw/backs/ (same name overrides built-in).",
+  "backs": ["mi_poker"]
+}

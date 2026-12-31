@@ -1,0 +1,7 @@
+mi_poker — Minis Shen 专属 54 张扑克牌（52 张 + 大王/小王）。
+
+- 卡面：使用用户提供的 Minis Shen 参考图，通过 Agnes Image 2.5 Flash 图生图生成；
+  每张卡独立场景/动作/构图，再由脚本叠加点数、花色和 ≤20 字文案。
+- 卡面为 AI 生成原创插画，非商业同人用途请遵循当地法律与平台规则。
+- 插件代码许可证：AGPL-3.0。
+- 卡背：presets/backs/mi_poker.webp。

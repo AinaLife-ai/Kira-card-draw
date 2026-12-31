@@ -1,0 +1,9 @@
+{
+  "name": "English Pattern（英式传统牌面）",
+  "author": "David Bellot 等（SVG-cards）",
+  "license": "LGPL-2.1",
+  "source_url": "https://github.com/htdebeer/SVG-cards",
+  "style": "classic",
+  "id": "poker",
+  "files": "01_黑桃A.webp ... 52_方片K.webp, 53_大王.webp, 54_小王.webp"
+}

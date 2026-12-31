@@ -1,0 +1,10 @@
+{
+  "name": "百年经典塔罗（Rider-Waite-Smith 1909）",
+  "author": "Pamela Colman Smith（画） / Arthur Edward Waite（设计）",
+  "license": "Public Domain",
+  "source_url": "https://commons.wikimedia.org/wiki/Category:Rider-Waite-Smith_tarot_deck_(Geldard)",
+  "collection": "https://github.com/mixvlad/TarotCards",
+  "style": "classic tarot",
+  "id": "tarot",
+  "files": "01_愚者.webp ... 22_世界.webp, 23_权杖A.webp ... 78_星币国王.webp"
+}

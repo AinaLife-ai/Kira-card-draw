@@ -1,0 +1,8 @@
+{
+  "name": "mi_poker（Minis Shen 专属）",
+  "author": "沈闵时/minis shen+znq19（AI 生成卡面）",
+  "license": "AGPL-3.0（插件代码）；卡面为 AI 生成原创图",
+  "id": "mi_poker",
+  "files": "01_黑桃A.webp ... 52_方片K.webp, 53_大王.webp, 54_小王.webp",
+  "note": "Generated with Agnes image-to-image using the Minis Shen reference image; rank/suit/caption overlays added by script."
+}
