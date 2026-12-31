@@ -1,0 +1,38 @@
+{
+  "enabled_pools": {
+    "name": "Enabled Pools",
+    "type": "list",
+    "default": ["poker"],
+    "hint": "Pools available to draw. \"poker\" = built-in poker deck; \"tarot\" = built-in classic tarot deck; other names = folders under data/plugin_data/kira_card_draw/pools/. 1 entry: that pool is the default and all pools are enabled. 2+ entries: the first is the default and only listed pools are enabled. Empty: no default, all pools enabled. blacklist_pools always wins. Card name = file name without extension and without a leading digits_ sort prefix (01_黑桃A -> 黑桃A). Only .webp/.png/.jpg/.jpeg in the folder's top level are read.",
+    "locales": {
+      "zh": {
+        "name": "启用的牌池",
+        "hint": "可抽的牌池。poker=内置扑克牌；tarot=内置百年经典塔罗；其他名字= data/plugin_data/kira_card_draw/pools/ 下的同名文件夹。只填 1 个：它是默认牌池，并且全部牌池启用；填 2 个及以上：第 1 个是默认牌池，且只启用列表里的牌池；留空：没有默认牌池，全部牌池启用。blacklist_pools 永远优先。牌池里的图片文件名就是卡名（去扩展名）；开头的「数字_」只用于排序，显示卡名时去掉（01_黑桃A → 黑桃A）；只读文件夹第一层的 .webp/.png/.jpg/.jpeg。"
+      }
+    }
+  },
+  "blacklist_pools": {
+    "name": "Pool Blacklist",
+    "type": "list",
+    "default": [],
+    "hint": "Pool folder names that are always disabled (may include \"poker\" or \"tarot\"). Overrides enabled_pools; blacklisted pools cannot be drawn or listed.",
+    "locales": {
+      "zh": {
+        "name": "牌池黑名单",
+        "hint": "永远禁用的牌池文件夹名（可以写 poker/tarot）。优先级高于 enabled_pools；黑名单里的牌池不能抽、不会出现在列表里。"
+      }
+    }
+  },
+  "excluded_cards": {
+    "name": "Excluded Cards",
+    "type": "list",
+    "default": ["poker/方片4"],
+    "hint": "Cards that are never drawn, one per entry. Format: pool/card or card (no pool = same card name in all pools). Card name = file name without extension and without a leading digits_ sort prefix; only the extension is ignored, no aliases (方片4 works; 方块4/♦4/D4 do not). Unknown entries are logged and ignored; duplicates are removed.",
+    "locales": {
+      "zh": {
+        "name": "排除的卡",
+        "hint": "永不抽到的卡，一回车一个。格式：牌池/卡名 或 卡名（不写牌池=所有牌池里同名的卡都排除）。卡名=文件名去扩展名并去掉开头「数字_」前缀；只忽略扩展名，不做别名兼容（方片4 可以，方块4/♦4/D4 不行）。无法识别的项会警告并忽略，重复项去重。"
+      }
+    }
+  }
+}

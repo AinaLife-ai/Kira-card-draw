@@ -1,0 +1,17 @@
+百年经典塔罗（Rider-Waite-Smith 1909）— 78 cards, converted to WebP and renamed
+with Chinese card names for the KiraAI card-draw plugin.
+
+Original artwork: Pamela Colman Smith (1878-1951), designed by Arthur Edward Waite,
+first published by Rider & Company in 1909.
+License: Public Domain (PD-old-70). Attribution is not required, but credit is appreciated.
+
+Image source: Wikimedia Commons — Category:Rider-Waite-Smith tarot deck (Geldard)
+https://commons.wikimedia.org/wiki/Category:Rider-Waite-Smith_tarot_deck_(Geldard)
+Download/collection used: https://github.com/mixvlad/TarotCards (tarot/rider-waite/720px)
+
+The 78 files are:
+01_愚者.webp ... 22_世界.webp
+23_权杖A.webp ... 36_权杖国王.webp
+37_圣杯A.webp ... 50_圣杯国王.webp
+51_宝剑A.webp ... 64_宝剑国王.webp
+65_星币A.webp ... 78_星币国王.webp

@@ -1,0 +1,16 @@
+{
+    "display_name": "Card Drawer",
+    "plugin_id": "kira_card_draw",
+    "version": "1.1.0",
+    "author": "沈闵时/minis shen+znq19",
+    "description": "Draw random or specific cards from the built-in poker deck, classic Rider-Waite tarot deck and user-defined image card pools; list pools/cards, temporarily exclude cards, and send composed card images directly to the chat.",
+    "repo": "https://github.com/znq19/Kira-card-draw",
+    "tags": ["tool", "fun", "game"],
+    "core_version": ">=3.5.0",
+    "locales": {
+        "zh": {
+            "display_name": "抽卡器",
+            "description": "从内置扑克牌、百年经典塔罗和自定义图片牌池中随机或指定抽卡；支持查询牌池/卡名、临时排除，并直接把合成卡图发到当前会话。"
+        }
+    }
+}

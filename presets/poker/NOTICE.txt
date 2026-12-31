@@ -1,0 +1,8 @@
+English Pattern playing cards, converted to WebP and renamed with Chinese card names
+for the KiraAI card-draw plugin.
+
+Source: SVG-cards by David Bellot and contributors
+https://github.com/htdebeer/SVG-cards
+License: GNU Lesser General Public License 2.1 (see LICENSE-LGPL-2.1.txt)
+
+The 54 files are: 01_黑桃A.webp ... 52_方片K.webp, 53_大王.webp, 54_小王.webp.
